@@ -336,7 +336,6 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF7F8FC),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF5B5DD8), width: 3),
                 ),
                 child: Column(
                   children: [
@@ -461,44 +460,46 @@ class _CameraSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 460,
+      height: 492,
       child: Stack(
-        clipBehavior: Clip.none,
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF2F3F7),
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x18000000),
-                  blurRadius: 18,
-                  offset: Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: _StatusPill(),
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: _CameraBody(
-                    capturedImagePath: capturedImagePath,
-                    altitudeText: altitudeText,
+          Positioned.fill(
+            bottom: 38,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF2F3F7),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x18000000),
+                    blurRadius: 18,
+                    offset: Offset(0, 8),
                   ),
-                ),
-              ],
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: _StatusPill(),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: _CameraBody(
+                      capturedImagePath: capturedImagePath,
+                      altitudeText: altitudeText,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           Positioned(
             left: 0,
             right: 0,
-            bottom: -28,
+            bottom: 0,
             child: Center(
               child: InkWell(
                 onTap: onCaptureTap,
@@ -1310,8 +1311,9 @@ class SettingsScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF2F3F6),
+                      color: const Color(0xFFF2F3F5),
                       borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE7E9EE)),
                     ),
                     child: const Column(
                       children: [
@@ -1319,6 +1321,7 @@ class SettingsScreen extends StatelessWidget {
                           icon: Icons.help_rounded,
                           title: 'Help Center',
                           trailingIcon: Icons.open_in_new_rounded,
+                          trailingExternalBox: true,
                         ),
                         Divider(height: 1, color: Color(0xFFE2E5EA)),
                         _SettingsRow(
@@ -1368,6 +1371,7 @@ class _SettingsRow extends StatelessWidget {
     this.trailingIcon,
     this.trailingText,
     this.muted = false,
+    this.trailingExternalBox = false,
   });
 
   final IconData icon;
@@ -1375,32 +1379,38 @@ class _SettingsRow extends StatelessWidget {
   final IconData? trailingIcon;
   final String? trailingText;
   final bool muted;
+  final bool trailingExternalBox;
 
   @override
   Widget build(BuildContext context) {
-    final Color textColor = muted ? const Color(0xFFA9AFB8) : const Color(0xFF474C56);
-    final Color trailingColor = muted ? const Color(0xFFB5BBC3) : const Color(0xFFA9AFB8);
+    final Color textColor =
+        muted ? const Color(0xFFA8ADB5) : const Color(0xFF4D525A);
+    final Color trailingColor =
+        muted ? const Color(0xFFB3B9C2) : const Color(0xFFA4AAB3);
+    final Color iconBackgroundColor =
+        muted ? const Color(0xFFD2D7DE) : const Color(0xFF666B73);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       child: Row(
         children: [
           Container(
-            width: 16,
-            height: 16,
+            width: 18,
+            height: 18,
             decoration: BoxDecoration(
-              color: muted ? const Color(0xFFD7DCE3) : const Color(0xFF5A606A),
-              borderRadius: BorderRadius.circular(3),
+              color: iconBackgroundColor,
+              shape: muted ? BoxShape.circle : BoxShape.rectangle,
+              borderRadius: muted ? null : BorderRadius.circular(3),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, size: 10, color: Colors.white),
+            child: Icon(icon, size: 10, color: const Color(0xFFF4F5F7)),
           ),
           const SizedBox(width: 10),
           Text(
             title,
             style: TextStyle(
               color: textColor,
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -1410,16 +1420,31 @@ class _SettingsRow extends StatelessWidget {
               trailingText!,
               style: TextStyle(
                 color: trailingColor,
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
             ),
           if (trailingIcon != null)
-            Icon(
-              trailingIcon,
-              size: 16,
-              color: trailingColor,
-            ),
+            trailingExternalBox
+                ? Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: const Color(0xFFD2D6DD)),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      trailingIcon,
+                      size: 11,
+                      color: trailingColor,
+                    ),
+                  )
+                : Icon(
+                    trailingIcon,
+                    size: 16,
+                    color: trailingColor,
+                  ),
         ],
       ),
     );
