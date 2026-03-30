@@ -78,7 +78,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(seconds: 2), () {
+    _timer = Timer(const Duration(seconds: 3), () {
       if (!mounted) {
         return;
       }
@@ -180,6 +180,7 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
   String _captureStatus = 'Tap camera to capture location';
   bool _isCapturing = false;
   bool _locationPermissionGranted = false;
+  bool _isRequestingLocationPermission = false;
   bool _hasShownStartupAd = false;
   bool _isStartupAdVisible = false;
 
@@ -187,7 +188,6 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
   void initState() {
     super.initState();
     _loadLastCapture();
-    _requestLocationPermissionFirst();
     _scheduleStartupAd();
   }
 
@@ -367,6 +367,11 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
   Future<void> _requestLocationPermissionFirst({
     bool fromCaptureTap = false,
   }) async {
+    if (_isRequestingLocationPermission) {
+      return;
+    }
+    _isRequestingLocationPermission = true;
+    try {
     final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
       if (!mounted) {
@@ -423,6 +428,9 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
         }
       }
     });
+    } finally {
+      _isRequestingLocationPermission = false;
+    }
   }
 
   Future<void> _askToOpenAppSettings() async {
@@ -1706,8 +1714,10 @@ class _StartupAdDialog extends StatefulWidget {
 
 class _StartupAdDialogState extends State<_StartupAdDialog> {
   static const int _cancelDelaySeconds = 15;
+  static const int _autoCloseAfterCancelSeconds = 5;
   int _secondsLeft = _cancelDelaySeconds;
   Timer? _countdownTimer;
+  Timer? _autoCloseTimer;
 
   @override
   void initState() {
@@ -1722,6 +1732,7 @@ class _StartupAdDialogState extends State<_StartupAdDialog> {
         setState(() {
           _secondsLeft = 0;
         });
+        _startAutoCloseTimer();
         return;
       }
       setState(() {
@@ -1733,22 +1744,39 @@ class _StartupAdDialogState extends State<_StartupAdDialog> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _autoCloseTimer?.cancel();
     super.dispose();
   }
 
-  void _tryCloseAd() {
-    if (_secondsLeft > 0) {
+  void _startAutoCloseTimer() {
+    if (_autoCloseTimer != null) {
       return;
     }
+    _autoCloseTimer = Timer(
+      const Duration(seconds: _autoCloseAfterCancelSeconds),
+      _closeAdDialog,
+    );
+  }
+
+  void _closeAdDialog() {
     if (!mounted) {
       return;
     }
+    _countdownTimer?.cancel();
+    _autoCloseTimer?.cancel();
     final NavigatorState navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();
       return;
     }
     Navigator.of(context, rootNavigator: true).maybePop();
+  }
+
+  void _tryCloseAd() {
+    if (_secondsLeft > 0) {
+      return;
+    }
+    _closeAdDialog();
   }
 
   @override
