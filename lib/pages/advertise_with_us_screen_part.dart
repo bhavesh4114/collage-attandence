@@ -204,9 +204,9 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Full Name',
-                              hint: 'Ex. Rishi Prajapati',
+                              //hint: 'Ex. Rishi Prajapati',
                               controller: _fullNameController,
                               validator: (String? value) {
                                 if ((value ?? '').trim().isEmpty) {
@@ -216,9 +216,9 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Company / Brand Name',
-                              hint: 'Ex. FastFit Nutrition',
+                              //hint: 'Ex. FastFit Nutrition',
                               controller: _companyNameController,
                               validator: (String? value) {
                                 if ((value ?? '').trim().isEmpty) {
@@ -228,9 +228,9 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Mobile Number',
-                              hint: 'Ex. 9876543210',
+                              //hint: 'Ex. 9876543210',
                               controller: _mobileController,
                               keyboardType: TextInputType.phone,
                               validator: (String? value) {
@@ -244,9 +244,9 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Email Address',
-                              hint: 'Ex. contact@brand.com',
+                             // hint: 'Ex. contact@brand.com',
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               validator: (String? value) {
@@ -258,9 +258,9 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'City / Target Market',
-                              hint: 'Ex. Ahmedabad, Gujarat',
+                              //hint: 'Ex. Ahmedabad, Gujarat',
                               controller: _cityController,
                               validator: (String? value) {
                                 if ((value ?? '').trim().isEmpty) {
@@ -270,14 +270,14 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Website (Optional)',
-                              hint: 'Ex. https://yourbrand.com',
+                             // hint: 'Ex. https://yourbrand.com',
                               controller: _websiteController,
                               keyboardType: TextInputType.url,
                             ),
                             const SizedBox(height: 12),
-                            _RunMateDropdownField(
+                            _AppDropdownField(
                               label: 'Ad Type',
                               value: _selectedAdType,
                               items: const <String>[
@@ -296,7 +296,7 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateDropdownField(
+                            _AppDropdownField(
                               label: 'Target Audience',
                               value: _selectedAudience,
                               items: const <String>[
@@ -315,9 +315,9 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Campaign Start Date',
-                              hint: 'Select date',
+                              //hint: 'Select date',
                               controller: _startDateController,
                               readOnly: true,
                               onTap: () => _pickDate(_startDateController),
@@ -330,9 +330,9 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Campaign End Date',
-                              hint: 'Select date',
+                              //hint: 'Select date',
                               controller: _endDateController,
                               readOnly: true,
                               onTap: () => _pickDate(_endDateController),
@@ -345,9 +345,9 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Budget (INR)',
-                              hint: 'Ex. 25000',
+                              //hint: 'Ex. 25000',
                               controller: _budgetController,
                               keyboardType:
                                   const TextInputType.numberWithOptions(decimal: true),
@@ -362,9 +362,9 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Campaign Notes',
-                              hint: 'Ex. Want top banner for 10 days',
+                             // hint: 'Ex. Want top banner for 10 days',
                               controller: _notesController,
                               maxLines: 3,
                             ),
@@ -441,4 +441,5 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
     );
   }
 }
+
 

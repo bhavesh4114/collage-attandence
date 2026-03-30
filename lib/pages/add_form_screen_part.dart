@@ -74,7 +74,7 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
         '${hour.toString().padLeft(2, '0')}:$minute $period';
   }
 
-  void _submitRunMateForm() {
+  void _submitPromotionForm() {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -158,9 +158,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Promotion Title',
-                              hint: 'Ex. Summer Run Challenge Offer',
                               controller: _promotionTitleController,
                               validator: (String? value) {
                                 if (value == null || value.trim().isEmpty) {
@@ -170,9 +169,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Promoted For',
-                              hint: 'Ex. 5K Run Registration',
                               controller: _promotedForController,
                               validator: (String? value) {
                                 if ((value ?? '').trim().isEmpty) {
@@ -185,7 +183,7 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: _RunMateDropdownField(
+                                  child: _AppDropdownField(
                                     label: 'Promotion Type',
                                     value: _selectedPromotionType,
                                     items: const <String>[
@@ -206,7 +204,7 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: _RunMateDropdownField(
+                                  child: _AppDropdownField(
                                     label: 'Channel',
                                     value: _selectedChannel,
                                     items: const <String>[
@@ -228,9 +226,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                               ],
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Target Area / City',
-                              hint: 'Ex. Ahmedabad, Gujarat',
                               controller: _targetAreaController,
                               validator: (String? value) {
                                 if ((value ?? '').trim().isEmpty) {
@@ -243,9 +240,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: _RunMateInputField(
+                                  child: _AppInputField(
                                     label: 'Start Date',
-                                    hint: 'Select date',
                                     controller: _startDateController,
                                     readOnly: true,
                                     onTap: () => _pickDate(_startDateController),
@@ -260,9 +256,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: _RunMateInputField(
+                                  child: _AppInputField(
                                     label: 'End Date',
-                                    hint: 'Select date',
                                     controller: _endDateController,
                                     readOnly: true,
                                     onTap: () => _pickDate(_endDateController),
@@ -281,9 +276,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: _RunMateInputField(
+                                  child: _AppInputField(
                                     label: 'Launch Time',
-                                    hint: 'Select time',
                                     controller: _launchTimeController,
                                     readOnly: true,
                                     onTap: _pickLaunchTime,
@@ -298,9 +292,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: _RunMateInputField(
+                                  child: _AppInputField(
                                     label: 'Budget (INR)',
-                                    hint: 'Ex. 10000',
                                     controller: _budgetController,
                                     keyboardType:
                                         const TextInputType.numberWithOptions(
@@ -319,9 +312,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: _RunMateInputField(
+                                  child: _AppInputField(
                                     label: 'Discount (%)',
-                                    hint: 'Ex. 20',
                                     controller: _discountController,
                                     keyboardType:
                                         const TextInputType.numberWithOptions(
@@ -343,9 +335,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                               ],
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Promo Code',
-                              hint: 'Ex. RUN20',
                               controller: _offerCodeController,
                               validator: (String? value) {
                                 if ((value ?? '').trim().isEmpty) {
@@ -355,7 +346,7 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateDropdownField(
+                            _AppDropdownField(
                               label: 'Target Audience',
                               value: _selectedAudience,
                               items: const <String>[
@@ -375,9 +366,8 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                               },
                             ),
                             const SizedBox(height: 12),
-                            _RunMateInputField(
+                            _AppInputField(
                               label: 'Promotion Notes',
-                              hint: 'Ex. Highlight banner for first 3 days',
                               controller: _notesController,
                               maxLines: 3,
                             ),
@@ -440,7 +430,7 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                               width: double.infinity,
                               height: 54,
                               child: ElevatedButton.icon(
-                                onPressed: _submitRunMateForm,
+                                onPressed: _submitPromotionForm,
                                 icon: const Icon(Icons.campaign_rounded),
                                 label: const Text(
                                   'Save Promotion',
@@ -473,10 +463,10 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
   }
 }
 
-class _RunMateInputField extends StatelessWidget {
-  const _RunMateInputField({
+class _AppInputField extends StatelessWidget {
+  const _AppInputField({
     required this.label,
-    required this.hint,
+    this.hint,
     required this.controller,
     this.validator,
     this.keyboardType,
@@ -487,7 +477,7 @@ class _RunMateInputField extends StatelessWidget {
   });
 
   final String label;
-  final String hint;
+  final String? hint;
   final TextEditingController controller;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
@@ -585,8 +575,8 @@ class _RunMateInputField extends StatelessWidget {
   }
 }
 
-class _RunMateDropdownField extends StatelessWidget {
-  const _RunMateDropdownField({
+class _AppDropdownField extends StatelessWidget {
+  const _AppDropdownField({
     required this.label,
     required this.value,
     required this.items,
@@ -673,4 +663,5 @@ class _RunMateDropdownField extends StatelessWidget {
     );
   }
 }
+
 
