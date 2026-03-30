@@ -43,6 +43,7 @@ dependencies:
   latlong2: ^0.9.1
   gallery_saver_plus: ^3.2.9
   youtube_player_iframe: ^5.2.2
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
