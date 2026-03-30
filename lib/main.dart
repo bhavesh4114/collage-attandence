@@ -181,6 +181,7 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
   bool _isCapturing = false;
   bool _locationPermissionGranted = false;
   bool _hasShownStartupAd = false;
+  bool _isStartupAdVisible = false;
 
   @override
   void initState() {
@@ -206,13 +207,27 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
   }
 
   Future<void> _showStartupAdDialog() async {
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return const _StartupAdDialog();
-      },
-    );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _isStartupAdVisible = true;
+    });
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return const _StartupAdDialog();
+        },
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isStartupAdVisible = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadLastCapture() async {
@@ -248,12 +263,13 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
     }
 
     if (!_locationPermissionGranted) {
-      await _requestLocationPermissionFirst();
+      await _requestLocationPermissionFirst(fromCaptureTap: true);
       if (!_locationPermissionGranted) {
         if (mounted) {
           setState(() {
             _captureStatus = 'Please allow location permission first';
           });
+          _showStatusSnack(_captureStatus);
         }
         return;
       }
@@ -348,7 +364,9 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
     );
   }
 
-  Future<void> _requestLocationPermissionFirst() async {
+  Future<void> _requestLocationPermissionFirst({
+    bool fromCaptureTap = false,
+  }) async {
     final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
       if (!mounted) {
@@ -358,12 +376,31 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
         _locationPermissionGranted = false;
         _captureStatus = 'Enable GPS first, then allow location permission';
       });
+      if (fromCaptureTap) {
+        _showStatusSnack(_captureStatus);
+        await Geolocator.openLocationSettings();
+      }
       return;
     }
 
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      if (mounted) {
+        setState(() {
+          _locationPermissionGranted = false;
+          _captureStatus =
+              'Location permission permanently denied. Open app settings.';
+        });
+        if (fromCaptureTap) {
+          _showStatusSnack(_captureStatus);
+          await _askToOpenAppSettings();
+        }
+      }
+      return;
     }
 
     final bool granted = permission == LocationPermission.whileInUse ||
@@ -381,8 +418,55 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
         }
       } else {
         _captureStatus = 'Please allow location permission first';
+        if (fromCaptureTap) {
+          _showStatusSnack(_captureStatus);
+        }
       }
     });
+  }
+
+  Future<void> _askToOpenAppSettings() async {
+    if (!mounted) {
+      return;
+    }
+    final bool? shouldOpen = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Permission Needed'),
+          content: const Text(
+            'Camera capture with location needs location permission. Open app settings?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('No'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Open'),
+            ),
+          ],
+        );
+      },
+    );
+    if (shouldOpen == true) {
+      await Geolocator.openAppSettings();
+    }
+  }
+
+  void _showStatusSnack(String message) {
+    if (!mounted || message.trim().isEmpty) {
+      return;
+    }
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   Future<Placemark?> _reverseGeocode(double latitude, double longitude) async {
@@ -571,14 +655,15 @@ class _GeoCaptureScreenState extends State<GeoCaptureScreen> {
                         ),
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(14, 0, 14, 10),
-                      child: _MiniAdBanner(
-                        title: 'Advertise With Us',
-                        subtitle: 'Boost your brand reach in Geo Capture',
-                        ctaLabel: 'Book Slot',
+                    if (!_isStartupAdVisible)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(14, 0, 14, 10),
+                        child: _MiniAdBanner(
+                          title: 'Advertise With Us',
+                          subtitle: 'Boost your brand reach in Geo Capture',
+                          ctaLabel: 'Book Slot',
+                        ),
                       ),
-                    ),
                     _BottomBar(
                       activeHome: true,
                       onGalleryTap: () {
@@ -711,9 +796,10 @@ class _CameraSection extends StatelessWidget {
             right: 0,
             bottom: 0,
             child: Center(
-              child: InkWell(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: onCaptureTap,
-                borderRadius: BorderRadius.circular(50),
+                onTapDown: (_) => onCaptureTap(),
                 child: Container(
                   width: 78,
                   height: 78,
@@ -1423,6 +1509,7 @@ class _AdVideoPreviewState extends State<_AdVideoPreview> {
         videoId: _demoYoutubeVideoId,
         autoPlay: true,
         params: const YoutubePlayerParams(
+          pointerEvents: PointerEvents.none,
           showControls: false,
           showFullscreenButton: false,
           loop: true,
@@ -1499,19 +1586,6 @@ class _AdVideoPreviewState extends State<_AdVideoPreview> {
                   ),
                 ),
               ),
-            Positioned.fill(
-              child: Center(
-                child: CircleAvatar(
-                  radius: widget.compact ? 11 : 24,
-                  backgroundColor: const Color(0x88000000),
-                  child: Icon(
-                    Icons.play_arrow_rounded,
-                    color: Colors.white,
-                    size: widget.compact ? 15 : 34,
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -1545,6 +1619,7 @@ class _AdVideoFillState extends State<_AdVideoFill> {
         videoId: _demoYoutubeVideoId,
         autoPlay: true,
         params: const YoutubePlayerParams(
+          pointerEvents: PointerEvents.none,
           showControls: false,
           showFullscreenButton: false,
           loop: true,
@@ -1630,7 +1705,8 @@ class _StartupAdDialog extends StatefulWidget {
 }
 
 class _StartupAdDialogState extends State<_StartupAdDialog> {
-  int _secondsLeft = 15;
+  static const int _cancelDelaySeconds = 15;
+  int _secondsLeft = _cancelDelaySeconds;
   Timer? _countdownTimer;
 
   @override
@@ -1638,6 +1714,7 @@ class _StartupAdDialogState extends State<_StartupAdDialog> {
     super.initState();
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (!mounted) {
+        timer.cancel();
         return;
       }
       if (_secondsLeft <= 1) {
@@ -1659,12 +1736,26 @@ class _StartupAdDialogState extends State<_StartupAdDialog> {
     super.dispose();
   }
 
+  void _tryCloseAd() {
+    if (_secondsLeft > 0) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    final NavigatorState navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    Navigator.of(context, rootNavigator: true).maybePop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color cardColor = isDark ? const Color(0xFF111826) : Colors.white;
     final double maxDialogHeight = MediaQuery.sizeOf(context).height * 0.72;
-    final bool canClose = _secondsLeft == 0;
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -1687,7 +1778,7 @@ class _StartupAdDialogState extends State<_StartupAdDialog> {
             ],
           ),
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
             child: Stack(
               children: [
                 const _AdVideoPreview(
@@ -1696,49 +1787,51 @@ class _StartupAdDialogState extends State<_StartupAdDialog> {
                   label: '',
                 ),
                 Positioned(
-                  right: 8,
                   top: 8,
-                  child: canClose
-                      ? InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: () => Navigator.of(context).pop(),
+                  right: 8,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: _tryCloseAd,
+                        child: Center(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
+                            width: 30,
+                            height: 30,
                             decoration: BoxDecoration(
-                              color: const Color(0x6E0B1220),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: const Text(
-                              'Cancel',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                              color: _secondsLeft == 0
+                                  ? const Color(0x830B1220)
+                                  : const Color(0x5B0B1220),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: const Color(0x35FFFFFF),
+                                width: 0.7,
                               ),
                             ),
-                          ),
-                        )
-                      : Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0x6E0B1220),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '${_secondsLeft}s',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                            child: Center(
+                              child: _secondsLeft == 0
+                                  ? const Icon(
+                                      Icons.close_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    )
+                                  : Text(
+                                      '$_secondsLeft',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                             ),
                           ),
                         ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1767,6 +1860,15 @@ class _MiniAdBanner extends StatefulWidget {
 class _MiniAdBannerState extends State<_MiniAdBanner> {
   bool _isVisible = true;
 
+  void _dismissBanner() {
+    if (!_isVisible || !mounted) {
+      return;
+    }
+    setState(() {
+      _isVisible = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_isVisible) {
@@ -1774,7 +1876,7 @@ class _MiniAdBannerState extends State<_MiniAdBanner> {
     }
 
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color closeBg = isDark ? const Color(0x557793C8) : const Color(0x33FFFFFF);
+    final Color closeBg = isDark ? const Color(0xCC20304F) : const Color(0xCC1B2740);
 
     return Container(
       height: 76,
@@ -1791,46 +1893,39 @@ class _MiniAdBannerState extends State<_MiniAdBanner> {
       ),
       child: Stack(
         children: [
-          const Positioned.fill(child: _AdVideoFill(borderRadius: 14)),
-          Positioned.fill(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AdvertiseWithUsScreen(),
-                    ),
-                  );
-                },
-                child: Container(color: Colors.transparent),
-              ),
+          const Positioned.fill(
+            child: IgnorePointer(
+              ignoring: true,
+              child: _AdVideoFill(borderRadius: 14),
             ),
           ),
           Positioned(
-            top: 5,
-            right: 5,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () {
-                  setState(() {
-                    _isVisible = false;
-                  });
-                },
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: closeBg,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    color: Colors.white,
-                    size: 14,
+            top: 2,
+            right: 2,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _dismissBanner,
+              onTapDown: (_) => _dismissBanner(),
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Center(
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: closeBg,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0x55FFFFFF),
+                        width: 0.7,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 14,
+                    ),
                   ),
                 ),
               ),
@@ -1940,6 +2035,7 @@ class _GalleryPreviewScreenState extends State<GalleryPreviewScreen> {
 
   bool _isSavingToGallery = false;
   bool _isRetaking = false;
+  DateTime _overlayDateTime = DateTime.now();
 
   @override
   void initState() {
@@ -1952,6 +2048,72 @@ class _GalleryPreviewScreenState extends State<GalleryPreviewScreen> {
     _timestampLine2 = widget.timestampLine2 ?? _timestampLine2;
     _latitude = widget.latitude;
     _longitude = widget.longitude;
+    _loadInitialOverlayDateTime();
+  }
+
+  Future<void> _loadInitialOverlayDateTime() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? raw = prefs.getString(_capturedAtKey);
+    final DateTime? parsed = raw == null ? null : DateTime.tryParse(raw);
+    if (!mounted || parsed == null) {
+      return;
+    }
+    setState(() {
+      _overlayDateTime = parsed;
+    });
+  }
+
+  Future<void> _pickOverlayDate() async {
+    final DateTime initial = _overlayDateTime;
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) {
+      return;
+    }
+    final DateTime updated = DateTime(
+      picked.year,
+      picked.month,
+      picked.day,
+      initial.hour,
+      initial.minute,
+    );
+    await _applyEditedOverlayDateTime(updated);
+  }
+
+  Future<void> _pickOverlayTime() async {
+    final DateTime initial = _overlayDateTime;
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (picked == null) {
+      return;
+    }
+    final DateTime updated = DateTime(
+      initial.year,
+      initial.month,
+      initial.day,
+      picked.hour,
+      picked.minute,
+    );
+    await _applyEditedOverlayDateTime(updated);
+  }
+
+  Future<void> _applyEditedOverlayDateTime(DateTime value) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _overlayDateTime = value;
+      _timestampLine1 = _formatDate(value);
+      _timestampLine2 = '${_formatTime(value)}\n${_utcOffsetLabel(value.timeZoneOffset)}';
+    });
+    await prefs.setString(_capturedAtKey, value.toIso8601String());
   }
 
   Future<void> _saveToGallery() async {
@@ -2280,6 +2442,7 @@ class _GalleryPreviewScreenState extends State<GalleryPreviewScreen> {
         _latitude = position.latitude;
         _longitude = position.longitude;
         _locationTitle = locationTitle;
+        _overlayDateTime = capturedAt;
         _coordinatesLine1 = _formatCoordinate(position.latitude, true);
         _coordinatesLine2 = _formatCoordinate(position.longitude, false);
         _timestampLine1 = _formatDate(capturedAt);
@@ -2516,6 +2679,13 @@ class _GalleryPreviewScreenState extends State<GalleryPreviewScreen> {
                           timestampLine1: _timestampLine1,
                           timestampLine2: _timestampLine2,
                         ),
+                        const SizedBox(height: 12),
+                        _DateTimeEditorCard(
+                          dateText: _timestampLine1,
+                          timeText: _timestampLine2.split('\n').first.trim(),
+                          onEditDate: _pickOverlayDate,
+                          onEditTime: _pickOverlayTime,
+                        ),
                         const SizedBox(height: 20),
                         _PrimaryActionButton(
                           onTap: _saveToGallery,
@@ -2591,6 +2761,135 @@ class _GalleryPreviewScreenState extends State<GalleryPreviewScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DateTimeEditorCard extends StatelessWidget {
+  const _DateTimeEditorCard({
+    required this.dateText,
+    required this.timeText,
+    required this.onEditDate,
+    required this.onEditTime,
+  });
+
+  final String dateText;
+  final String timeText;
+  final VoidCallback onEditDate;
+  final VoidCallback onEditTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color labelColor =
+        isDark ? const Color(0xFF9AA8C1) : const Color(0xFF6E7A8E);
+    final Color valueColor =
+        isDark ? const Color(0xFFE4EBFA) : const Color(0xFF1A2233);
+    final Color cardColor =
+        isDark ? const Color(0xFF1A212E) : const Color(0xFFF2F4F8);
+    final Color borderColor =
+        isDark ? const Color(0xFF2B3446) : const Color(0xFFE0E5EE);
+    final Color actionColor =
+        isDark ? const Color(0xFF8DACFF) : const Color(0xFF2C5ED8);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _DateTimeEditTile(
+              icon: Icons.calendar_month_rounded,
+              label: 'DATE',
+              value: dateText,
+              labelColor: labelColor,
+              valueColor: valueColor,
+              actionColor: actionColor,
+              onTap: onEditDate,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _DateTimeEditTile(
+              icon: Icons.access_time_rounded,
+              label: 'TIME',
+              value: timeText,
+              labelColor: labelColor,
+              valueColor: valueColor,
+              actionColor: actionColor,
+              onTap: onEditTime,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DateTimeEditTile extends StatelessWidget {
+  const _DateTimeEditTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.labelColor,
+    required this.valueColor,
+    required this.actionColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color labelColor;
+  final Color valueColor;
+  final Color actionColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: actionColor),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: labelColor,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: valueColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
