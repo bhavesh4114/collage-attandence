@@ -388,7 +388,7 @@ class _AdvertiseWithUsScreenState extends State<AdvertiseWithUsScreen> {
                                     _agreeToContact = value;
                                   });
                                 },
-                                activeColor: const Color(0xFF2C5ED8),
+                                activeThumbColor: const Color(0xFF2C5ED8),
                                 title: Text(
                                   'Allow team to contact for advertisement details',
                                   style: TextStyle(

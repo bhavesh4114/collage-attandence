@@ -384,7 +384,7 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                                     _publishNow = value;
                                   });
                                 },
-                                activeColor: const Color(0xFF2C5ED8),
+                                activeThumbColor: const Color(0xFF2C5ED8),
                                 title: const Text(
                                   'Publish promotion immediately',
                                   style: TextStyle(
@@ -411,7 +411,7 @@ class _AddRunMateFormScreenState extends State<AddRunMateFormScreen> {
                                     _sendPushAlert = value;
                                   });
                                 },
-                                activeColor: const Color(0xFF2C5ED8),
+                                activeThumbColor: const Color(0xFF2C5ED8),
                                 title: const Text(
                                   'Send push alert to target audience',
                                   style: TextStyle(

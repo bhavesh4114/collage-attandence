@@ -621,6 +621,109 @@ class _GalleryPreviewScreenState extends State<GalleryPreviewScreen> {
     );
   }
 
+  Future<void> _showEditLocationDialog() async {
+    final TextEditingController titleController =
+        TextEditingController(text: _locationTitle);
+    final TextEditingController latController = TextEditingController(
+        text: _latitude == null ? '' : _latitude!.toStringAsFixed(6));
+    final TextEditingController lonController = TextEditingController(
+        text: _longitude == null ? '' : _longitude!.toStringAsFixed(6));
+
+    final bool? saved = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Edit Location'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(labelText: 'Location title'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: latController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Latitude'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: lonController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Longitude'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final String title = titleController.text.trim();
+                final String latText = latController.text.trim();
+                final String lonText = lonController.text.trim();
+                double? lat = double.tryParse(latText);
+                double? lon = double.tryParse(lonText);
+
+                // If coordinates not provided or invalid, try geocoding the title/address
+                if (lat == null || lon == null) {
+                  try {
+                    final List<Location> locs =
+                        await locationFromAddress(title);
+                    if (locs.isNotEmpty) {
+                      lat = locs.first.latitude;
+                      lon = locs.first.longitude;
+                    }
+                  } catch (_) {
+                    // ignore, will handle below
+                  }
+                }
+
+                if (lat == null || lon == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                        content: Text(
+                            'Enter valid coordinates or a resolvable address')),
+                  );
+                  return;
+                }
+
+                final SharedPreferences prefs =
+                    await SharedPreferences.getInstance();
+                await prefs.setString(_locationTitleKey, title);
+                await prefs.setDouble(_latitudeKey, lat);
+                await prefs.setDouble(_longitudeKey, lon);
+
+                if (!mounted) return;
+                setState(() {
+                  _locationTitle = title;
+                  _latitude = lat;
+                  _longitude = lon;
+                  _coordinatesLine1 = _formatCoordinate(lat!, true);
+                  _coordinatesLine2 = _formatCoordinate(lon!, false);
+                });
+
+                Navigator.of(context).pop(true);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (saved == true) {
+      _showSnack('Location updated');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
@@ -720,6 +823,7 @@ class _GalleryPreviewScreenState extends State<GalleryPreviewScreen> {
                             timestampLine2: _timestampLine2,
                             latitude: _latitude!,
                             longitude: _longitude!,
+                            onEdit: _showEditLocationDialog,
                           ),
                         ],
                         const SizedBox(height: 20),
@@ -1185,6 +1289,7 @@ class _SavedImageLocationPanel extends StatelessWidget {
     required this.timestampLine2,
     required this.latitude,
     required this.longitude,
+    this.onEdit,
   });
 
   final String locationTitle;
@@ -1194,6 +1299,7 @@ class _SavedImageLocationPanel extends StatelessWidget {
   final String timestampLine2;
   final double latitude;
   final double longitude;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -1208,14 +1314,32 @@ class _SavedImageLocationPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'SAVED IMAGE LOCATION',
-            style: TextStyle(
-              color: isDark ? const Color(0xFFA3AFC4) : const Color(0xFF7D8492),
-              fontWeight: FontWeight.w700,
-              fontSize: 10,
-              letterSpacing: 1,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'SAVED IMAGE LOCATION',
+                  style: TextStyle(
+                    color:
+                        isDark ? const Color(0xFFA3AFC4) : const Color(0xFF7D8492),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+              if (onEdit != null)
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: onEdit,
+                  icon: Icon(
+                    Icons.edit_rounded,
+                    size: 18,
+                    color: isDark ? const Color(0xFF9FB4DB) : const Color(0xFF51607A),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 6),
           Text(

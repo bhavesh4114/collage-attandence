@@ -1221,20 +1221,48 @@ class _LocationCard extends StatelessWidget {
   }
 }
 
-class _ExactLocationMap extends StatelessWidget {
+class _ExactLocationMap extends StatefulWidget {
   const _ExactLocationMap({
     required this.latitude,
     required this.longitude,
+    super.key,
   });
 
   final double latitude;
   final double longitude;
 
   @override
+  State<_ExactLocationMap> createState() => _ExactLocationMapState();
+}
+
+class _ExactLocationMapState extends State<_ExactLocationMap> {
+  late final MapController _mapController;
+
+  @override
+  void initState() {
+    super.initState();
+    _mapController = MapController();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ExactLocationMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final bool moved = oldWidget.latitude != widget.latitude ||
+        oldWidget.longitude != widget.longitude;
+    if (moved) {
+      final LatLng point = LatLng(widget.latitude, widget.longitude);
+      // move camera to new location
+      _mapController.move(point, 15);
+      setState(() {});
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final LatLng point = LatLng(latitude, longitude);
+    final LatLng point = LatLng(widget.latitude, widget.longitude);
 
     return FlutterMap(
+      mapController: _mapController,
       options: MapOptions(
         initialCenter: point,
         initialZoom: 15,
